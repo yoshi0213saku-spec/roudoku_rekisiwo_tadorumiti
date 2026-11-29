@@ -79,6 +79,8 @@ h1{font-family:var(--mincho);font-size:32px;line-height:1.3;margin:0;text-wrap:b
 /* 読み上げ中の段落をうっすら明るくする（谷のシリーズと同じ） */
 .body p{transition:background-color .6s,box-shadow .6s;border-radius:6px}
 .body p.cur{background:var(--ai-soft);box-shadow:0 0 0 6px var(--ai-soft)}
+/* 本文ページには絵を出さず、文字だけにする */
+#d-cover{display:none!important}
 .sizer{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin-top:14px}
 .sizer button{border:1px solid var(--line);background:var(--paper);border-radius:8px;width:40px;height:36px;font-weight:700}
 
