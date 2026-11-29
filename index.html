@@ -76,6 +76,9 @@ h1{font-family:var(--mincho);font-size:32px;line-height:1.3;margin:0;text-wrap:b
 .body{font-family:var(--mincho);font-size:var(--fs,19px);line-height:2.05;margin-top:22px;max-width:34em}
 .body p{margin:0 0 1.1em;text-indent:1em}
 .body p:first-child{text-indent:0;margin-bottom:1.6em}
+/* 読み上げ中の段落をうっすら明るくする（谷のシリーズと同じ） */
+.body p{transition:background-color .6s,box-shadow .6s;border-radius:6px}
+.body p.cur{background:var(--ai-soft);box-shadow:0 0 0 6px var(--ai-soft)}
 .sizer{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub);margin-top:14px}
 .sizer button{border:1px solid var(--line);background:var(--paper);border-radius:8px;width:40px;height:36px;font-weight:700}
 
@@ -409,9 +412,9 @@ function load(id,autoplay){
   return true;
 }
 function step(dir){
-  if(!state.cur){const f=WORKS.find(w=>state.urls[w.id]);if(f)load(f.id,true);else toast("音声が入っている朗読がありません");return;}
+  if(!state.cur){const f=WORKS.find(w=>state.urls[w.id]);if(f){load(f.id,true);location.hash=f.id;}else toast("音声が入っている朗読がありません");return;}
   let i=WORKS.findIndex(w=>w.id===state.cur);
-  for(let k=0;k<WORKS.length;k++){i+=dir;if(i<0||i>=WORKS.length)break;if(state.urls[WORKS[i].id]){load(WORKS[i].id,true);if(state.view)location.hash=WORKS[i].id;return;}}
+  for(let k=0;k<WORKS.length;k++){i+=dir;if(i<0||i>=WORKS.length)break;if(state.urls[WORKS[i].id]){load(WORKS[i].id,true);location.hash=WORKS[i].id;return;}}
   toast(dir>0?"これが最後の朗読です":"これが最初の朗読です");
 }
 const PLAY='<path d="M8 5v14l11-7z"/>',PAUSE='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
@@ -525,6 +528,36 @@ function sizeDetailCover(){
 window.addEventListener("scroll",()=>requestAnimationFrame(sizeDetailCover),{passive:true});
 window.addEventListener("resize",sizeDetailCover);
 window.addEventListener("hashchange",route);
+/* --- 文字送り：読み上げの進みぐあいに合わせて、本文を少しずつスクロールする（谷のシリーズと同じ） --- */
+(function(){
+  let userAt=0,lastP=null,mapKey=null,mapVal=null;
+  ['touchstart','touchmove','wheel','keydown'].forEach(ev=>window.addEventListener(ev,()=>{userAt=Date.now();},{passive:true}));
+  function getMap(){
+    const ps=[...$("d-body").querySelectorAll("p")];if(!ps.length)return null;
+    if(mapKey===ps[0]&&mapVal)return mapVal;
+    let tot=0;const arr=ps.map(p=>{const l=Math.max(1,(p.textContent||"").replace(/\s/g,"").length);const o={p,start:tot,len:l};tot+=l;return o;});
+    mapKey=ps[0];lastP=null;return mapVal={ps:arr,tot};
+  }
+  function frame(){
+    requestAnimationFrame(frame);
+    if(!state.cur||state.view!==state.cur||$("detail").hidden||!audio.duration)return;
+    const m=getMap();if(!m)return;
+    const pos=Math.min(.999,audio.currentTime/audio.duration)*m.tot;
+    let it=m.ps[m.ps.length-1];
+    for(const o of m.ps){if(pos<o.start+o.len){it=o;break;}}
+    if(lastP!==it.p){if(lastP)lastP.classList.remove("cur");it.p.classList.add("cur");lastP=it.p;}
+    if(audio.paused)return;                       // 一時停止中は動かさない
+    if(Date.now()-userAt<5000)return;             // 指で動かしたあとは、5秒間は自動で送らない
+    const f=(pos-it.start)/it.len;
+    const r=it.p.getBoundingClientRect();
+    const top=Math.max(0,$("d-cover").getBoundingClientRect().bottom);   // 上に残る絵の下から
+    const bottom=$("player").getBoundingClientRect().top;               // 再生バーの上まで
+    const want=top+(bottom-top)*0.33;             // 見えている部分の上から3分の1あたりに来るように
+    const d=(r.top+r.height*f)-want;
+    if(Math.abs(d)>2)window.scrollTo(0,window.scrollY+d*0.06);
+  }
+  requestAnimationFrame(frame);
+})();
 showRate();route();
 Promise.all(WORKS.map(probe)).then(route);
 </script>
