@@ -398,7 +398,7 @@ function renderDetail(){
 }
 
 function route(){
-  const id=location.hash.slice(1);const w=WORKS.find(x=>x.id===id);
+  const id=location.hash.slice(1).replace(/^ep(\d+)$/,(m,n)=>"r"+n.padStart(2,"0"));/* 本棚の目次（#ep1 など）からもひらける */const w=WORKS.find(x=>x.id===id);
   if(w){state.view=id;$("home").hidden=true;$("detail").hidden=false;renderDetail();window.scrollTo(0,0);buildDetailCover();sizeDetailCover();}
   else{state.view=null;$("home").hidden=false;$("detail").hidden=true;renderList();}
 }
@@ -414,7 +414,7 @@ function load(id,autoplay){
   return true;
 }
 function step(dir){
-  if(!state.cur){const f=WORKS.find(w=>state.urls[w.id]);if(f){load(f.id,true);location.hash=f.id;}else toast("音声が入っている朗読がありません");return;}
+  if(!state.cur){const f=WORKS.find(w=>w.id===state.view&&state.urls[w.id])||WORKS.find(w=>state.urls[w.id]);if(f){load(f.id,true);location.hash=f.id;}else toast("音声が入っている朗読がありません");return;}
   let i=WORKS.findIndex(w=>w.id===state.cur);
   for(let k=0;k<WORKS.length;k++){i+=dir;if(i<0||i>=WORKS.length)break;if(state.urls[WORKS[i].id]){load(WORKS[i].id,true);location.hash=WORKS[i].id;return;}}
   toast(dir>0?"これが最後の朗読です":"これが最初の朗読です");
